@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Catur Dua Pemain - Dalam Satu HP</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 15px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 15px;
+            width: 100%;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 5px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .subtitle {
+            font-size: 1rem;
+            opacity: 0.9;
+            margin-bottom: 15px;
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .player-turn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            padding: 10px;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .player-turn.active {
+            background-color: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.3);
+        }
+
+        .player-icon {
+            font-size: 1.8rem;
+            margin-right: 10px;
+        }
+
+        .player-white .player-icon {
+            color: #f0f0f0;
+        }
+
+        .player-black .player-icon {
+            color: #333;
+        }
+
+        .player-name {
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .game-status {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 1.1rem;
+            min-height: 24px;
+            font-weight: bold;
+        }
+
+        .chess-board-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .chess-board {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            aspect-ratio: 1/1;
+            width: 100%;
+            position: relative;
+        }
+
+        .square {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .square.light {
+            background-color: #f0d9b5;
+        }
+
+        .square.dark {
+            background-color: #b58863;
+        }
+
+        .square.highlight {
+            background-color: rgba(0, 255, 0, 0.4);
+        }
+
+        .square.selected {
+            background-color: rgba(255, 255, 0, 0.5);
+        }
+
+        .square.possible-move {
+            background-color: rgba(0, 255, 0, 0.3);
+        }
+
+        .square.possible-capture::after {
+            content: '';
+            position: absolute;
+            width: 40%;
+            height: 40%;
+            border-radius: 50%;
+            background-color: rgba(0, 0, 0, 0.3);
+        }
+
+        .piece {
+            font-size: 2.8rem;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 10;
+            transition: transform 0.2s;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+        }
+
+        .piece.white {
+            color: #f0f0f0;
+        }
+
+        .piece.black {
+            color: #333;
+        }
+
+        .piece.dragging {
+            opacity: 0.8;
+            transform: scale(1.1);
+            z-index: 100;
+        }
+
+        .coordinates {
+            position: absolute;
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: rgba(0, 0, 0, 0.7);
+            user-select: none;
+            pointer-events: none;
+        }
+
+        .coordinate-file {
+            bottom: 2px;
+            right: 4px;
+        }
+
+        .coordinate-rank {
+            top: 2px;
+            left: 4px;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        button {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            padding: 12px 15px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            flex: 1;
+            min-width: 140px;
+            backdrop-filter: blur(5px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        #restart-btn {
+            background: rgba(255, 107, 107, 0.8);
+        }
+
+        #restart-btn:hover {
+            background: rgba(255, 107, 107, 0.9);
+        }
+
+        #undo-btn {
+            background: rgba(107, 255, 107, 0.3);
+        }
+
+        #undo-btn:hover {
+            background: rgba(107, 255, 107, 0.4);
+        }
+
+        .captured-pieces {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .captured-container {
+            flex: 1;
+            min-width: 200px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            backdrop-filter: blur(5px);
+        }
+
+        .captured-title {
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .captured-pieces-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            min-height: 40px;
+        }
+
+        .captured-piece {
+            font-size: 1.5rem;
+            opacity: 0.8;
+        }
+
+        .captured-piece.white {
+            color: #f0f0f0;
+        }
+
+        .captured-piece.black {
+            color: #333;
+        }
+
+        .move-history {
+            width: 100%;
+            max-width: 500px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(5px);
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .move-history-title {
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .moves-list {
+            display: grid;
+            grid-template-columns: 50px 1fr 1fr;
+            gap: 5px;
+            font-size: 0.9rem;
+        }
+
+        .move-number {
+            text-align: center;
+            font-weight: bold;
+            padding: 5px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+        }
+
+        .move-white, .move-black {
+            padding: 5px;
+            border-radius: 5px;
+            margin-bottom: 2px;
+        }
+
+        .move-white {
+            background-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .move-black {
+            background-color: rgba(0, 0, 0, 0.15);
+        }
+
+        .game-instructions {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 500px;
+            backdrop-filter: blur(5px);
+        }
+
+        .instructions-title {
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .instructions-content {
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .instructions-content p {
+            margin-bottom: 8px;
+        }
+
+        .instructions-content i {
+            margin-right: 5px;
+        }
+
+        .message-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.5s;
+        }
+
+        .message-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .message-box {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            max-width: 90%;
+            width: 400px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+            transform: translateY(30px);
+            transition: transform 0.5s;
+        }
+
+        .message-overlay.show .message-box {
+            transform: translateY(0);
+        }
+
+        .message-box h2 {
+            font-size: 2rem;
+            margin-bottom: 15px;
+        }
+
+        .message-box p {
+            font-size: 1.2rem;
+            margin-bottom: 25px;
+        }
+
+        .message-box button {
+            background: rgba(255, 255, 255, 0.9);
+            color: #1e3c72;
+            font-weight: bold;
+            padding: 15px 30px;
+            font-size: 1.1rem;
+        }
+
+        footer {
+            margin-top: auto;
+            text-align: center;
+            padding: 15px 0;
+            font-size: 0.9rem;
+            opacity: 0.8;
+            width: 100%;
+        }
+
+        /* Responsiveness */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            .piece {
+                font-size: 2.2rem;
+            }
+            
+            .player-name {
+                font-size: 1rem;
+            }
+            
+            .player-icon {
+                font-size: 1.5rem;
+            }
+            
+            button {
+                min-width: 120px;
+                padding: 10px 12px;
+                font-size: 0.9rem;
+            }
+            
+            .captured-container {
+                min-width: 150px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .controls {
+                flex-direction: column;
+            }
+            
+            button {
+                min-width: 100%;
+            }
+            
+            .captured-pieces {
+                flex-direction: column;
+            }
+            
+            .captured-container {
+                min-width: 100%;
+            }
+            
+            .piece {
+                font-size: 1.8rem;
+            }
+            
+            h1 {
+                font-size: 1.5rem;
+            }
+            
+            .coordinates {
+                font-size: 0.7rem;
+            }
+        }
+
+        @media (max-height: 700px) {
+            .move-history {
+                max-height: 150px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-chess"></i> Catur Dua Pemain</h1>
+            <p class="subtitle">Mainkan catur dengan teman dalam satu HP - Bergantian setiap langkah</p>
+        </header>
+        
+        <div class="game-info">
+            <div class="player-turn player-white active">
+                <div class="player-icon"><i class="fas fa-chess-king"></i></div>
+                <div class="player-name">PUTIH</div>
+            </div>
+            <div class="player-turn player-black">
+                <div class="player-icon"><i class="fas fa-chess-king"></i></div>
+                <div class="player-name">HITAM</div>
+            </div>
+        </div>
+        
+        <div class="game-status" id="game-status">Giliran Putih untuk bermain</div>
+        
+        <div class="chess-board-container">
+            <div class="chess-board" id="chess-board">
+                <!-- Papan catur akan dibuat dengan JavaScript -->
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button id="restart-btn">
+                <i class="fas fa-redo"></i> Mulai Ulang
+            </button>
+            <button id="undo-btn">
+                <i class="fas fa-undo"></i> Batalkan Langkah
+            </button>
+            <button id="hint-btn">
+                <i class="fas fa-lightbulb"></i> Petunjuk
+            </button>
+        </div>
+        
+        <div class="captured-pieces">
+            <div class="captured-container">
+                <div class="captured-title">Bidak Hitam yang Ditangkap</div>
+                <div class="captured-pieces-list" id="captured-black">
+                    <!-- Bidak hitam yang ditangkap akan muncul di sini -->
+                </div>
+            </div>
+            <div class="captured-container">
+                <div class="captured-title">Bidak Putih yang Ditangkap</div>
+                <div class="captured-pieces-list" id="captured-white">
+                    <!-- Bidak putih yang ditangkap akan muncul di sini -->
+                </div>
+            </div>
+        </div>
+        
+        <div class="move-history">
+            <div class="move-history-title">Riwayat Langkah</div>
+            <div class="moves-list" id="moves-list">
+                <!-- Riwayat langkah akan muncul di sini -->
+            </div>
+        </div>
+        
+        <div class="game-instructions">
+            <div class="instructions-title">Cara Bermain</div>
+            <div class="instructions-content">
+                <p><i class="fas fa-user"></i> <strong>Pemain Putih</strong> mulai pertama, lalu bergantian dengan <strong>Pemain Hitam</strong>.</p>
+                <p><i class="fas fa-hand-pointer"></i> <strong>Klik bidak</strong> untuk memilih, lalu <strong>klik kotak tujuan</strong> untuk memindahkannya.</p>
+                <p><i class="fas fa-flag"></i> <strong>Tujuan:</strong> Skakmat Raja lawan dengan mengancamnya tanpa ada langkah aman.</p>
+                <p><i class="fas fa-exchange-alt"></i> <strong>Rokade:</strong> Pindahkan Raja dua langkah ke arah Benteng, lalu Benteng melompati Raja.</p>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Game Catur Dua Pemain &copy; 2023 - Dapat dimainkan dalam satu perangkat Android</p>
+        </footer>
+    </div>
+    
+    <div class="message-overlay" id="message-overlay">
+        <div class="message-box">
+            <h2 id="message-title">Skakmat!</h2>
+            <p id="message-text">Pemain Putih menang!</p>
+            <button id="play-again-btn">
+                <i class="fas fa-play"></i> Main Lagi
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Definisi kelas untuk permainan catur
+        class ChessGame {
+            constructor() {
+                this.board = this.createInitialBoard();
+                this.currentPlayer = 'white';
+                this.selectedPiece = null;
+                this.possibleMoves = [];
+                this.moveHistory = [];
+                this.capturedPieces = { white: [], black: [] };
+                this.gameOver = false;
+                this.inCheck = { white: false, black: false };
+                this.checkmate = false;
+                this.stalemate = false;
+                this.enPassantTarget = null;
+                this.castlingRights = {
+                    white: { kingSide: true, queenSide: true },
+                    black: { kingSide: true, queenSide: true }
+                };
+                this.kingPosition = { white: { row: 7, col: 4 }, black: { row: 0, col: 4 } };
+                
+                this.pieceSymbols = {
+                    white: {
+                        king: '♔',
+                        queen: '♕',
+                        rook: '♖',
+                        bishop: '♗',
+                        knight: '♘',
+                        pawn: '♙'
+                    },
+                    black: {
+                        king: '♚',
+                        queen: '♛',
+                        rook: '♜',
+                        bishop: '♝',
+                        knight: '♞',
+                        pawn: '♟'
+                    }
+                };
+                
+                this.init();
+            }
+            
+            // Buat papan awal
+            createInitialBoard() {
+                // 8x8 board, null untuk kotak kosong
+                let board = Array(8).fill().map(() => Array(8).fill(null));
+                
+                // Tempatkan bidak hitam (baris 0 dan 1)
+                board[0][0] = { type: 'rook', color: 'black', moved: false };
+                board[0][1] = { type: 'knight', color: 'black', moved: false };
+                board[0][2] = { type: 'bishop', color: 'black', moved: false };
+                board[0][3] = { type: 'queen', color: 'black', moved: false };
+                board[0][4] = { type: 'king', color: 'black', moved: false };
+                board[0][5] = { type: 'bishop', color: 'black', moved: false };
+                board[0][6] = { type: 'knight', color: 'black', moved: false };
+                board[0][7] = { type: 'rook', color: 'black', moved: false };
+                
+                // Pion hitam
+                for (let col = 0; col < 8; col++) {
+                    board[1][col] = { type: 'pawn', color: 'black', moved: false };
+                }
+                
+                // Tempatkan bidak putih (baris 6 dan 7)
+                // Pion putih
+                for (let col = 0; col < 8; col++) {
+                    board[6][col] = { type: 'pawn', color: 'white', moved: false };
+                }
+                
+                board[7][0] = { type: 'rook', color: 'white', moved: false };
+                board[7][1] = { type: 'knight', color: 'white', moved: false };
+                board[7][2] = { type: 'bishop', color: 'white', moved: false };
+                board[7][3] = { type: 'queen', color: 'white', moved: false };
+                board[7][4] = { type: 'king', color: 'white', moved: false };
+                board[7][5] = { type: 'bishop', color: 'white', moved: false };
+                board[7][6] = { type: 'knight', color: 'white', moved: false };
+                board[7][7] = { type: 'rook', color: 'white', moved: false };
+                
+                return board;
+            }
+            
+            // Inisialisasi game
+            init() {
+                this.renderBoard();
+                this.updateGameInfo();
+                this.setupEventListeners();
+            }
+            
+            // Render papan catur
+            renderBoard() {
+                const boardElement = document.getElementById('chess-board');
+                boardElement.innerHTML = '';
+                
+                // Buat 64 kotak
+                for (let row = 0; row < 8; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        const square = document.createElement('div');
+                        square.className = `square ${(row + col) % 2 === 0 ? 'light' : 'dark'}`;
+                        square.dataset.row = row;
+                        square.dataset.col = col;
+                        
+                        // Tambahkan koordinat untuk baris pertama dan kolom pertama
+                        if (row === 7) {
+                            const fileCoord = document.createElement('div');
+                            fileCoord.className = 'coordinates coordinate-file';
+                            fileCoord.textContent = String.fromCharCode(97 + col); // a-h
+                            square.appendChild(fileCoord);
+                        }
+                        
+                        if (col === 0) {
+                            const rankCoord = document.createElement('div');
+                            rankCoord.className = 'coordinates coordinate-rank';
+                            rankCoord.textContent = 8 - row; // 8-1
+                            square.appendChild(rankCoord);
+                        }
+                        
+                        // Tambahkan bidak jika ada
+                        const piece = this.board[row][col];
+                        if (piece) {
+                            const pieceElement = document.createElement('div');
+                            pieceElement.className = `piece ${piece.color}`;
+                            pieceElement.dataset.row = row;
+                            pieceElement.dataset.col = col;
+                            pieceElement.textContent = this.pieceSymbols[piece.color][piece.type];
+                            pieceElement.draggable = false;
+                            square.appendChild(pieceElement);
+                        }
+                        
+                        // Tandai kotak yang dipilih
+                        if (this.selectedPiece && this.selectedPiece.row === row && this.selectedPiece.col === col) {
+                            square.classList.add('selected');
+                        }
+                        
+                        // Tandai kemungkinan langkah
+                        if (this.possibleMoves.some(move => move.row === row && move.col === col)) {
+                            square.classList.add('possible-move');
+                            
+                            // Tandai sebagai penangkapan jika ada bidak lawan
+                            if (this.board[row][col] && this.board[row][col].color !== this.currentPlayer) {
+                                square.classList.add('possible-capture');
+                            }
+                        }
+                        
+                        boardElement.appendChild(square);
+                    }
+                }
+            }
+            
+            // Update info game
+            updateGameInfo() {
+                // Update giliran pemain
+                document.querySelector('.player-white').classList.toggle('active', this.currentPlayer === 'white');
+                document.querySelector('.player-black').classList.toggle('active', this.currentPlayer === 'black');
+                
+                // Update status game
+                let statusText = `Giliran ${this.currentPlayer === 'white' ? 'Putih' : 'Hitam'} untuk bermain`;
+                
+                if (this.inCheck[this.currentPlayer]) {
+                    statusText = `SKAK! Giliran ${this.currentPlayer === 'white' ? 'Putih' : 'Hitam'} untuk bermain`;
+                }
+                
+                if (this.checkmate) {
+                    const winner = this.currentPlayer === 'white' ? 'Hitam' : 'Putih';
+                    statusText = `SKAKMAT! ${winner} menang!`;
+                    this.showGameOverMessage(`${winner} menang dengan Skakmat!`);
+                } else if (this.stalemate) {
+                    statusText = `STALEMATE! Permainan seri`;
+                    this.showGameOverMessage("Permainan berakhir seri (Stalemate)!");
+                }
+                
+                document.getElementById('game-status').textContent = statusText;
+                
+                // Update bidak yang ditangkap
+                this.updateCapturedPieces();
+                
+                // Update riwayat langkah
+                this.updateMoveHistory();
+            }
+            
+            // Update bidak yang ditangkap
+            updateCapturedPieces() {
+                const capturedWhite = document.getElementById('captured-white');
+                const capturedBlack = document.getElementById('captured-black');
+                
+                capturedWhite.innerHTML = '';
+                capturedBlack.innerHTML = '';
+                
+                // Tampilkan bidak putih yang ditangkap
+                this.capturedPieces.white.forEach(piece => {
+                    const pieceElement = document.createElement('div');
+                    pieceElement.className = `captured-piece ${piece.color}`;
+                    pieceElement.textContent = this.pieceSymbols[piece.color][piece.type];
+                    capturedWhite.appendChild(pieceElement);
+                });
+                
+                // Tampilkan bidak hitam yang ditangkap
+                this.capturedPieces.black.forEach(piece => {
+                    const pieceElement = document.createElement('div');
+                    pieceElement.className = `captured-piece ${piece.color}`;
+                    pieceElement.textContent = this.pieceSymbols[piece.color][piece.type];
+                    capturedBlack.appendChild(pieceElement);
+                });
+            }
+            
+            // Update riwayat langkah
+            updateMoveHistory() {
+                const movesList = document.getElementById('moves-list');
+                movesList.innerHTML = '';
+                
+                // Tampilkan maksimal 10 langkah terakhir
+                const startIndex = Math.max(0, this.moveHistory.length - 10);
+                
+                for (let i = startIndex; i < this.moveHistory.length; i++) {
+                    const move = this.moveHistory[i];
+                    
+                    // Baris baru untuk setiap pasangan langkah (putih & hitam)
+                    if (i % 2 === 0) {
+                        const moveNumber = document.createElement('div');
+                        moveNumber.className = 'move-number';
+                        moveNumber.textContent = Math.floor(i / 2) + 1;
+                        movesList.appendChild(moveNumber);
+                    }
+                    
+                    const moveElement = document.createElement('div');
+                    moveElement.className = move.player === 'white' ? 'move-white' : 'move-black';
+                    
+                    // Format notasi catur sederhana
+                    let notation = '';
+                    const fromColChar = String.fromCharCode(97 + move.from.col);
+                    const toColChar = String.fromCharCode(97 + move.to.col);
+                    const fromRow = 8 - move.from.row;
+                    const toRow = 8 - move.to.row;
+                    
+                    if (move.piece === 'pawn') {
+                        if (move.captured) {
+                            notation = `${fromColChar}x${toColChar}${toRow}`;
+                        } else {
+                            notation = `${toColChar}${toRow}`;
+                        }
+                    } else if (move.piece === 'king') {
+                        if (move.castling) {
+                            notation = move.to.col === 6 ? 'O-O' : 'O-O-O';
+                        } else {
+                            notation = `K${move.captured ? 'x' : ''}${toColChar}${toRow}`;
+                        }
+                    } else {
+                        const pieceSymbol = move.piece === 'knight' ? 'N' : 
+                                          move.piece === 'bishop' ? 'B' : 
+                                          move.piece === 'rook' ? 'R' : 
+                                          move.piece === 'queen' ? 'Q' : '';
+                        notation = `${pieceSymbol}${move.captured ? 'x' : ''}${toColChar}${toRow}`;
+                    }
+                    
+                    // Tandai skak atau skakmat
+                    if (move.checkmate) {
+                        notation += '#';
+                    } else if (move.check) {
+                        notation += '+';
+                    }
+                    
+                    moveElement.textContent = notation;
+                    movesList.appendChild(moveElement);
+                }
+                
+                // Scroll ke bawah
+                movesList.scrollTop = movesList.scrollHeight;
+            }
+            
+            // Setup event listeners
+            setupEventListeners() {
+                const boardElement = document.getElementById('chess-board');
+                
+                // Klik pada papan catur
+                boardElement.addEventListener('click', (e) => {
+                    if (this.gameOver) return;
+                    
+                    // Cari elemen kotak yang diklik
+                    let squareElement = e.target;
+                    while (squareElement && !squareElement.classList.contains('square')) {
+                        squareElement = squareElement.parentElement;
+                    }
+                    
+                    if (!squareElement) return;
+                    
+                    const row = parseInt(squareElement.dataset.row);
+                    const col = parseInt(squareElement.dataset.col);
+                    
+                    this.handleSquareClick(row, col);
+                });
+                
+                // Tombol restart
+                document.getElementById('restart-btn').addEventListener('click', () => {
+                    this.restartGame();
+                });
+                
+                // Tombol undo
+                document.getElementById('undo-btn').addEventListener('click', () => {
+                    this.undoMove();
+                });
+                
+                // Tombol hint
+                document.getElementById('hint-btn').addEventListener('click', () => {
+                    this.showHint();
+                });
+                
+                // Tombol play again
+                document.getElementById('play-again-btn').addEventListener('click', () => {
+                    document.getElementById('message-overlay').classList.remove('show');
+                    this.restartGame();
+                });
+            }
+            
+            // Handle klik pada kotak
+            handleSquareClick(row, col) {
+                // Cek apakah kotak memiliki bidak
+                const piece = this.board[row][col];
+                
+                // Jika tidak ada bidak yang dipilih dan ada bidak di kotak ini
+                if (!this.selectedPiece && piece && piece.color === this.currentPlayer) {
+                    // Pilih bidak ini
+                    this.selectedPiece = { row, col, piece };
+                    this.possibleMoves = this.getPossibleMoves(row, col, piece);
+                    this.renderBoard();
+                } 
+                // Jika ada bidak yang dipilih dan mengklik kotak yang valid untuk langkah
+                else if (this.selectedPiece && this.possibleMoves.some(move => move.row === row && move.col === col)) {
+                    // Lakukan langkah
+                    this.makeMove(this.selectedPiece.row, this.selectedPiece.col, row, col);
+                    this.selectedPiece = null;
+                    this.possibleMoves = [];
+                    this.renderBoard();
+                    this.updateGameInfo();
+                } 
+                // Jika mengklik bidak lain dari pemain yang sama
+                else if (piece && piece.color === this.currentPlayer) {
+                    // Pilih bidak yang baru
+                    this.selectedPiece = { row, col, piece };
+                    this.possibleMoves = this.getPossibleMoves(row, col, piece);
+                    this.renderBoard();
+                } 
+                // Jika mengklik di tempat lain
+                else {
+                    // Batalkan pilihan
+                    this.selectedPiece = null;
+                    this.possibleMoves = [];
+                    this.renderBoard();
+                }
+            }
+            
+            // Dapatkan kemungkinan langkah untuk bidak
+            getPossibleMoves(row, col, piece) {
+                let moves = [];
+                
+                switch (piece.type) {
+                    case 'pawn':
+                        moves = this.getPawnMoves(row, col, piece);
+                        break;
+                    case 'knight':
+                        moves = this.getKnightMoves(row, col, piece);
+                        break;
+                    case 'bishop':
+                        moves = this.getBishopMoves(row, col, piece);
+                        break;
+                    case 'rook':
+                        moves = this.getRookMoves(row, col, piece);
+                        break;
+                    case 'queen':
+                        moves = this.getQueenMoves(row, col, piece);
+                        break;
+                    case 'king':
+                        moves = this.getKingMoves(row, col, piece);
+                        break;
+                }
+                
+                // Filter langkah yang membuat raja sendiri dalam skak
+                return moves.filter(move => {
+                    // Simulasi langkah
+                    const tempBoard = JSON.parse(JSON.stringify(this.board));
+                    const tempPiece = JSON.parse(JSON.stringify(piece));
+                    
+                    // Lakukan langkah di board sementara
+                    tempBoard[move.row][move.col] = tempPiece;
+                    tempBoard[row][col] = null;
+                    
+                    // Perbarui posisi raja jika perlu
+                    let kingRow = this.kingPosition[piece.color].row;
+                    let kingCol = this.kingPosition[piece.color].col;
+                    
+                    if (piece.type === 'king') {
+                        kingRow = move.row;
+                        kingCol = move.col;
+                    }
+                    
+                    // Cek apakah raja dalam skak setelah langkah ini
+                    return !this.isSquareAttacked(kingRow, kingCol, piece.color === 'white' ? 'black' : 'white', tempBoard);
+                });
+            }
+            
+            // Langkah pion
+            getPawnMoves(row, col, piece) {
+                const moves = [];
+                const direction = piece.color === 'white' ? -1 : 1;
+                const startRow = piece.color === 'white' ? 6 : 1;
+                
+                // Langkah satu kotak ke depan
+                if (this.isValidSquare(row + direction, col) && !this.board[row + direction][col]) {
+                    moves.push({ row: row + direction, col });
+                    
+                    // Langkah dua kotak dari posisi awal
+                    if (row === startRow && !this.board[row + 2 * direction][col]) {
+                        moves.push({ row: row + 2 * direction, col, isDoubleStep: true });
+                    }
+                }
+                
+                // Penangkapan diagonal
+                const captureCols = [col - 1, col + 1];
+                for (const captureCol of captureCols) {
+                    if (this.isValidSquare(row + direction, captureCol)) {
+                        const targetPiece = this.board[row + direction][captureCol];
+                        if (targetPiece && targetPiece.color !== piece.color) {
+                            moves.push({ row: row + direction, col: captureCol, isCapture: true });
+                        }
+                        
+                        // En passant
+                        if (this.enPassantTarget && 
+                            this.enPassantTarget.row === row + direction && 
+                            this.enPassantTarget.col === captureCol) {
+                            moves.push({ row: row + direction, col: captureCol, isEnPassant: true });
+                        }
+                    }
+                }
+                
+                return moves;
+            }
+            
+            // Langkah kuda
+            getKnightMoves(row, col, piece) {
+                const moves = [];
+                const knightMoves = [
+                    { dr: -2, dc: -1 }, { dr: -2, dc: 1 },
+                    { dr: -1, dc: -2 }, { dr: -1, dc: 2 },
+                    { dr: 1, dc: -2 }, { dr: 1, dc: 2 },
+                    { dr: 2, dc: -1 }, { dr: 2, dc: 1 }
+                ];
+                
+                for (const move of knightMoves) {
+                    const newRow = row + move.dr;
+                    const newCol = col + move.dc;
+                    
+                    if (this.isValidSquare(newRow, newCol)) {
+                        const targetPiece = this.board[newRow][newCol];
+                        if (!targetPiece || targetPiece.color !== piece.color) {
+                            moves.push({ row: newRow, col: newCol, isCapture: !!targetPiece });
+                        }
+                    }
+                }
+                
+                return moves;
+            }
+            
+            // Langkah benteng
+            getRookMoves(row, col, piece) {
+                const moves = [];
+                const directions = [
+                    { dr: -1, dc: 0 }, // atas
+                    { dr: 1, dc: 0 },  // bawah
+                    { dr: 0, dc: -1 }, // kiri
+                    { dr: 0, dc: 1 }   // kanan
+                ];
+                
+                for (const dir of directions) {
+                    let newRow = row + dir.dr;
+                    let newCol = col + dir.dc;
+                    
+                    while (this.isValidSquare(newRow, newCol)) {
+                        const targetPiece = this.board[newRow][newCol];
+                        
+                        if (!targetPiece) {
+                            moves.push({ row: newRow, col: newCol });
+                        } else {
+                            if (targetPiece.color !== piece.color) {
+                                moves.push({ row: newRow, col: newCol, isCapture: true });
+                            }
+                            break; // Berhenti setelah bertemu bidak
+                        }
+                        
+                        newRow += dir.dr;
+                        newCol += dir.dc;
+                    }
+                }
+                
+                return moves;
+            }
+            
+            // Langkah gajah
+            getBishopMoves(row, col, piece) {
+                const moves = [];
+                const directions = [
+                    { dr: -1, dc: -1 }, // kiri atas
+                    { dr: -1, dc: 1 },  // kanan atas
+                    { dr: 1, dc: -1 },  // kiri bawah
+                    { dr: 1, dc: 1 }    // kanan bawah
+                ];
+                
+                for (const dir of directions) {
+                    let newRow = row + dir.dr;
+                    let newCol = col + dir.dc;
+                    
+                    while (this.isValidSquare(newRow, newCol)) {
+                        const targetPiece = this.board[newRow][newCol];
+                        
+                        if (!targetPiece) {
+                            moves.push({ row: newRow, col: newCol });
+                        } else {
+                            if (targetPiece.color !== piece.color) {
+                                moves.push({ row: newRow, col: newCol, isCapture: true });
+                            }
+                            break; // Berhenti setelah bertemu bidak
+                        }
+                        
+                        newRow += dir.dr;
+                        newCol += dir.dc;
+                    }
+                }
+                
+                return moves;
+            }
+            
+            // Langkah menteri
+            getQueenMoves(row, col, piece) {
+                // Menteri = Benteng + Gajah
+                return [...this.getRookMoves(row, col, piece), ...this.getBishopMoves(row, col, piece)];
+            }
+            
+            // Langkah raja
+            getKingMoves(row, col, piece) {
+                const moves = [];
+                const kingMoves = [
+                    { dr: -1, dc: -1 }, { dr: -1, dc: 0 }, { dr: -1, dc: 1 },
+                    { dr: 0, dc: -1 },                     { dr: 0, dc: 1 },
+                    { dr: 1, dc: -1 },  { dr: 1, dc: 0 },  { dr: 1, dc: 1 }
+                ];
+                
+                for (const move of kingMoves) {
+                    const newRow = row + move.dr;
+                    const newCol = col + move.dc;
+                    
+                    if (this.isValidSquare(newRow, newCol)) {
+                        const targetPiece = this.board[newRow][newCol];
+                        if (!targetPiece || targetPiece.color !== piece.color) {
+                            // Cek apakah kotak tidak diserang
+                            if (!this.isSquareAttacked(newRow, newCol, piece.color === 'white' ? 'black' : 'white')) {
+                                moves.push({ row: newRow, col: newCol, isCapture: !!targetPiece });
+                            }
+                        }
+                    }
+                }
+                
+                // Rokade
+                if (!piece.moved && !this.inCheck[piece.color]) {
+                    // Rokade pendek (king side)
+                    if (this.castlingRights[piece.color].kingSide) {
+                        const rookCol = 7;
+                        const rook = this.board[row][rookCol];
+                        if (rook && rook.type === 'rook' && !rook.moved) {
+                            // Cek apakah kotak antara kosong dan tidak diserang
+                            if (!this.board[row][5] && !this.board[row][6] &&
+                                !this.isSquareAttacked(row, 5, piece.color === 'white' ? 'black' : 'white') &&
+                                !this.isSquareAttacked(row, 6, piece.color === 'white' ? 'black' : 'white')) {
+                                moves.push({ row, col: 6, isCastling: true, castlingType: 'kingSide' });
+                            }
+                        }
+                    }
+                    
+                    // Rokade panjang (queen side)
+                    if (this.castlingRights[piece.color].queenSide) {
+                        const rookCol = 0;
+                        const rook = this.board[row][rookCol];
+                        if (rook && rook.type === 'rook' && !rook.moved) {
+                            // Cek apakah kotak antara kosong dan tidak diserang
+                            if (!this.board[row][1] && !this.board[row][2] && !this.board[row][3] &&
+                                !this.isSquareAttacked(row, 2, piece.color === 'white' ? 'black' : 'white') &&
+                                !this.isSquareAttacked(row, 3, piece.color === 'white' ? 'black' : 'white')) {
+                                moves.push({ row, col: 2, isCastling: true, castlingType: 'queenSide' });
+                            }
+                        }
+                    }
+                }
+                
+                return moves;
+            }
+            
+            // Cek apakah kotak diserang oleh lawan
+            isSquareAttacked(row, col, attackerColor, board = this.board) {
+                // Cek serangan dari pion
+                const pawnDirection = attackerColor === 'white' ? -1 : 1;
+                const pawnAttackCols = [col - 1, col + 1];
+                
+                for (const attackCol of pawnAttackCols) {
+                    const attackRow = row - pawnDirection;
+                    if (this.isValidSquare(attackRow, attackCol)) {
+                        const piece = board[attackRow][attackCol];
+                        if (piece && piece.type === 'pawn' && piece.color === attackerColor) {
+                            return true;
+                        }
+                    }
+                }
+                
+                // Cek serangan dari kuda
+                const knightMoves = [
+                    { dr: -2, dc: -1 }, { dr: -2, dc: 1 },
+                    { dr: -1, dc: -2 }, { dr: -1, dc: 2 },
+                    { dr: 1, dc: -2 }, { dr: 1, dc: 2 },
+                    { dr: 2, dc: -1 }, { dr: 2, dc: 1 }
+                ];
+                
+                for (const move of knightMoves) {
+                    const newRow = row + move.dr;
+                    const newCol = col + move.dc;
+                    
+                    if (this.isValidSquare(newRow, newCol)) {
+                        const piece = board[newRow][newCol];
+                        if (piece && piece.type === 'knight' && piece.color === attackerColor) {
+                            return true;
+                        }
+                    }
+                }
+                
+                // Cek serangan dari raja (hanya satu langkah)
+                const kingMoves = [
+                    { dr: -1, dc: -1 }, { dr: -1, dc: 0 }, { dr: -1, dc: 1 },
+                    { dr: 0, dc: -1 },                     { dr: 0, dc: 1 },
+                    { dr: 1, dc: -1 },  { dr: 1, dc: 0 },  { dr: 1, dc: 1 }
+                ];
+                
+                for (const move of kingMoves) {
+                    const newRow = row + move.dr;
+                    const newCol = col + move.dc;
+                    
+                    if (this.isValidSquare(newRow, newCol)) {
+                        const piece = board[newRow][newCol];
+                        if (piece && piece.type === 'king' && piece.color === attackerColor) {
+                            return true;
+                        }
+                    }
+                }
+                
+                // Cek serangan dari benteng/menteri (vertikal/horizontal)
+                const rookDirections = [
+                    { dr: -1, dc: 0 }, { dr: 1, dc: 0 }, { dr: 0, dc: -1 }, { dr: 0, dc: 1 }
+                ];
+                
+                for (const dir of rookDirections) {
+                    let newRow = row + dir.dr;
+                    let newCol = col + dir.dc;
+                    
+                    while (this.isValidSquare(newRow, newCol)) {
+                        const piece = board[newRow][newCol];
+                        
+                        if (piece) {
+                            if (piece.color === attackerColor && 
+                                (piece.type === 'rook' || piece.type === 'queen')) {
+                                return true;
+                            }
+                            break; // Berhenti setelah bertemu bidak
+                        }
+                        
+                        newRow += dir.dr;
+                        newCol += dir.dc;
+                    }
+                }
+                
+                // Cek serangan dari gajah/menteri (diagonal)
+                const bishopDirections = [
+                    { dr: -1, dc: -1 }, { dr: -1, dc: 1 }, { dr: 1, dc: -1 }, { dr: 1, dc: 1 }
+                ];
+                
+                for (const dir of bishopDirections) {
+                    let newRow = row + dir.dr;
+                    let newCol = col + dir.dc;
+                    
+                    while (this.isValidSquare(newRow, newCol)) {
+                        const piece = board[newRow][newCol];
+                        
+                        if (piece) {
+                            if (piece.color === attackerColor && 
+                                (piece.type === 'bishop' || piece.type === 'queen')) {
+                                return true;
+                            }
+                            break; // Berhenti setelah bertemu bidak
+                        }
+                        
+                        newRow += dir.dr;
+                        newCol += dir.dc;
+                    }
+                }
+                
+                return false;
+            }
+            
+            // Cek apakah koordinat valid
+            isValidSquare(row, col) {
+                return row >= 0 && row < 8 && col >= 0 && col < 8;
+            }
+            
+            // Lakukan langkah
+            makeMove(fromRow, fromCol, toRow, toCol) {
+                const piece = this.board[fromRow][fromCol];
+                if (!piece) return false;
+                
+                // Cari info langkah dari possibleMoves
+                const moveInfo = this.possibleMoves.find(move => move.row === toRow && move.col === toCol);
+                if (!moveInfo) return false;
+                
+                // Simpan info langkah untuk riwayat
+                const moveRecord = {
+                    from: { row: fromRow, col: fromCol },
+                    to: { row: toRow, col: toCol },
+                    piece: piece.type,
+                    player: piece.color,
+                    captured: null,
+                    castling: false,
+                    promotion: false,
+                    check: false,
+                    checkmate: false
+                };
+                
+                // Tangani penangkapan
+                const targetPiece = this.board[toRow][toCol];
+                if (targetPiece) {
+                    moveRecord.captured = targetPiece.type;
+                    this.capturedPieces[targetPiece.color].push(targetPiece);
+                }
+                
+                // Tangani en passant
+                if (moveInfo.isEnPassant) {
+                    const capturedPawnRow = piece.color === 'white' ? toRow + 1 : toRow - 1;
+                    const capturedPawn = this.board[capturedPawnRow][toCol];
+                    if (capturedPawn) {
+                        moveRecord.captured = 'pawn';
+                        this.capturedPieces[capturedPawn.color].push(capturedPawn);
+                        this.board[capturedPawnRow][toCol] = null;
+                    }
+                }
+                
+                // Tangani rokade
+                if (moveInfo.isCastling) {
+                    moveRecord.castling = true;
+                    
+                    // Pindahkan benteng
+                    if (moveInfo.castlingType === 'kingSide') {
+                        this.board[fromRow][7] = null;
+                        this.board[toRow][toCol - 1] = { type: 'rook', color: piece.color, moved: true };
+                    } else {
+                        this.board[fromRow][0] = null;
+                        this.board[toRow][toCol + 1] = { type: 'rook', color: piece.color, moved: true };
+                    }
+                }
+                
+                // Pindahkan bidak
+                this.board[toRow][toCol] = piece;
+                this.board[fromRow][fromCol] = null;
+                
+                // Tandai bidak sudah bergerak
+                piece.moved = true;
+                
+                // Update posisi raja
+                if (piece.type === 'king') {
+                    this.kingPosition[piece.color] = { row: toRow, col: toCol };
+                    
+                    // Nonaktifkan rokade untuk raja ini
+                    this.castlingRights[piece.color].kingSide = false;
+                    this.castlingRights[piece.color].queenSide = false;
+                }
+                
+                // Nonaktifkan rokade jika benteng bergerak
+                if (piece.type === 'rook') {
+                    if (fromCol === 0) {
+                        this.castlingRights[piece.color].queenSide = false;
+                    } else if (fromCol === 7) {
+                        this.castlingRights[piece.color].kingSide = false;
+                    }
+                }
+                
+                // Set en passant target jika pion bergerak dua langkah
+                this.enPassantTarget = null;
+                if (piece.type === 'pawn' && moveInfo.isDoubleStep) {
+                    this.enPassantTarget = {
+                        row: fromRow + (piece.color === 'white' ? -1 : 1),
+                        col: fromCol
+                    };
+                }
+                
+                // Promosi pion
+                if (piece.type === 'pawn' && (toRow === 0 || toRow === 7)) {
+                    piece.type = 'queen'; // Auto-promosi ke menteri
+                    moveRecord.promotion = true;
+                }
+                
+                // Ganti giliran
+                this.currentPlayer = this.currentPlayer === 'white' ? 'black' : 'white';
+                
+                // Cek skak
+                const opponentColor = piece.color === 'white' ? 'black' : 'white';
+                const opponentKingPos = this.kingPosition[opponentColor];
+                this.inCheck[opponentColor] = this.isSquareAttacked(opponentKingPos.row, opponentKingPos.col, piece.color);
+                
+                if (this.inCheck[opponentColor]) {
+                    moveRecord.check = true;
+                    
+                    // Cek skakmat
+                    if (this.isCheckmate(opponentColor)) {
+                        moveRecord.checkmate = true;
+                        this.checkmate = true;
+                        this.gameOver = true;
+                    }
+                } else {
+                    // Cek stalemate
+                    if (this.isStalemate(opponentColor)) {
+                        this.stalemate = true;
+                        this.gameOver = true;
+                    }
+                }
+                
+                // Tambahkan ke riwayat
+                this.moveHistory.push(moveRecord);
+                
+                return true;
+            }
+            
+            // Cek skakmat
+            isCheckmate(color) {
+                // Cari semua bidak milik pemain
+                for (let row = 0; row < 8; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        const piece = this.board[row][col];
+                        if (piece && piece.color === color) {
+                            const moves = this.getPossibleMoves(row, col, piece);
+                            if (moves.length > 0) {
+                                return false; // Masih ada langkah legal
+                            }
+                        }
+                    }
+                }
+                
+                return true; // Tidak ada langkah legal
+            }
+            
+            // Cek stalemate
+            isStalemate(color) {
+                // Jika raja tidak dalam skak
+                if (this.inCheck[color]) return false;
+                
+                // Cek apakah ada langkah legal
+                return this.isCheckmate(color);
+            }
+            
+            // Batalkan langkah terakhir
+            undoMove() {
+                if (this.moveHistory.length === 0) return;
+                
+                // Ambil langkah terakhir
+                const lastMove = this.moveHistory.pop();
+                
+                // Reset status game
+                this.gameOver = false;
+                this.checkmate = false;
+                this.stalemate = false;
+                
+                // Kembalikan giliran ke pemain sebelumnya
+                this.currentPlayer = lastMove.player;
+                
+                // Kembalikan bidak ke posisi semula
+                const from = lastMove.from;
+                const to = lastMove.to;
+                
+                // Ambil bidak dari posisi tujuan
+                const piece = this.board[to.row][to.col];
+                this.board[from.row][from.col] = piece;
+                this.board[to.row][to.col] = null;
+                
+                // Kembalikan bidak yang ditangkap jika ada
+                if (lastMove.captured) {
+                    const capturedColor = lastMove.player === 'white' ? 'black' : 'white';
+                    const capturedPiece = { type: lastMove.captured, color: capturedColor };
+                    
+                    // Tempatkan kembali bidak yang ditangkap
+                    this.board[to.row][to.col] = capturedPiece;
+                    
+                    // Hapus dari daftar bidak yang ditangkap
+                    const capturedIndex = this.capturedPieces[capturedColor].findIndex(p => p.type === lastMove.captured);
+                    if (capturedIndex !== -1) {
+                        this.capturedPieces[capturedColor].splice(capturedIndex, 1);
+                    }
+                }
+                
+                // Tangani rokade yang dibatalkan
+                if (lastMove.castling) {
+                    // Reset posisi benteng
+                    if (to.col === 6) { // Rokade pendek
+                        this.board[to.row][7] = { type: 'rook', color: piece.color, moved: false };
+                        this.board[to.row][5] = null;
+                    } else { // Rokade panjang
+                        this.board[to.row][0] = { type: 'rook', color: piece.color, moved: false };
+                        this.board[to.row][3] = null;
+                    }
+                    
+                    // Reset status moved raja
+                    piece.moved = false;
+                }
+                
+                // Reset status moved jika perlu
+                if (this.moveHistory.length === 0 || 
+                    !this.moveHistory.some(move => 
+                        move.from.row === from.row && move.from.col === from.col && 
+                        move.piece === piece.type && move.player === piece.color)) {
+                    piece.moved = false;
+                }
+                
+                // Update posisi raja jika perlu
+                if (piece.type === 'king') {
+                    this.kingPosition[piece.color] = { row: from.row, col: from.col };
+                }
+                
+                // Update status skak
+                this.updateCheckStatus();
+                
+                // Reset pilihan dan render ulang
+                this.selectedPiece = null;
+                this.possibleMoves = [];
+                this.renderBoard();
+                this.updateGameInfo();
+            }
+            
+            // Update status skak
+            updateCheckStatus() {
+                this.inCheck.white = this.isSquareAttacked(
+                    this.kingPosition.white.row, 
+                    this.kingPosition.white.col, 
+                    'black'
+                );
+                
+                this.inCheck.black = this.isSquareAttacked(
+                    this.kingPosition.black.row, 
+                    this.kingPosition.black.col, 
+                    'white'
+                );
+            }
+            
+            // Tampilkan petunjuk
+            showHint() {
+                if (this.gameOver) return;
+                
+                // Cari semua bidak milik pemain saat ini
+                const pieces = [];
+                for (let row = 0; row < 8; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        const piece = this.board[row][col];
+                        if (piece && piece.color === this.currentPlayer) {
+                            const moves = this.getPossibleMoves(row, col, piece);
+                            if (moves.length > 0) {
+                                pieces.push({ row, col, piece, moves });
+                            }
+                        }
+                    }
+                }
+                
+                if (pieces.length === 0) return;
+                
+                // Pilih bidak secara acak
+                const randomPiece = pieces[Math.floor(Math.random() * pieces.length)];
+                const randomMove = randomPiece.moves[Math.floor(Math.random() * randomPiece.moves.length)];
+                
+                // Tampilkan petunjuk
+                this.selectedPiece = { row: randomPiece.row, col: randomPiece.col, piece: randomPiece.piece };
+                this.possibleMoves = [randomMove];
+                this.renderBoard();
+                
+                // Sembunyikan petunjuk setelah 2 detik
+                setTimeout(() => {
+                    this.selectedPiece = null;
+                    this.possibleMoves = [];
+                    this.renderBoard();
+                }, 2000);
+            }
+            
+            // Restart game
+            restartGame() {
+                this.board = this.createInitialBoard();
+                this.currentPlayer = 'white';
+                this.selectedPiece = null;
+                this.possibleMoves = [];
+                this.moveHistory = [];
+                this.capturedPieces = { white: [], black: [] };
+                this.gameOver = false;
+                this.inCheck = { white: false, black: false };
+                this.checkmate = false;
+                this.stalemate = false;
+                this.enPassantTarget = null;
+                this.castlingRights = {
+                    white: { kingSide: true, queenSide: true },
+                    black: { kingSide: true, queenSide: true }
+                };
+                this.kingPosition = { white: { row: 7, col: 4 }, black: { row: 0, col: 4 } };
+                
+                this.renderBoard();
+                this.updateGameInfo();
+            }
+            
+            // Tampilkan pesan game over
+            showGameOverMessage(message) {
+                document.getElementById('message-title').textContent = 
+                    this.checkmate ? 'Skakmat!' : (this.stalemate ? 'Stalemate!' : 'Game Over');
+                document.getElementById('message-text').textContent = message;
+                document.getElementById('message-overlay').classList.add('show');
+            }
+        }
+        
+        // Inisialisasi game saat halaman dimuat
+        document.addEventListener('DOMContentLoaded', () => {
+            window.chessGame = new ChessGame();
+        });
+    </script>
+</body>
+</html>
